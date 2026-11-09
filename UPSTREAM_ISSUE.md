@@ -65,7 +65,7 @@ Node.js v22.23.4
 
 ### Reproduction
 
-REPRO_URL
+https://github.com/gabrielgrant/qwik-repro-ssr-qerror-dev-crash (StackBlitz: https://stackblitz.com/github/gabrielgrant/qwik-repro-ssr-qerror-dev-crash)
 
 ### Steps to reproduce
 
