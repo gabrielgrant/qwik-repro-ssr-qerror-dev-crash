@@ -8,7 +8,7 @@ Qwik Runtime
 
 In dev mode (`vite --mode ssr`), when a component hits a Qwik error during SSR, the dev server sends the error page and then the whole Vite process exits. Every later request gets "connection refused" until the server is restarted. A `<Catch>` around the component does not help: the fallback starts streaming, then the process exits and the response is cut off, so the browser tab stays blank and keeps loading.
 
-The simplest trigger is `useContext()` with no provider (`Code(Q8)`). #9329 (`Code(Q34)`, a serialization error) had the same cause; it was closed by 062ca130c, which only changes the serializer's path, so `Code(Q8)` and other `qError()` calls still stop the dev server on `main` (checked at a4576f97d, 2026-11-30).
+The simplest trigger is `useContext()` with no provider (`Code(Q8)`). #9329 (`Code(Q34)`, a serialization error) had the same cause; it was closed by 062ca130c, which only changes the serializer's path, so `Code(Q8)` and other `qError()` calls still stop the dev server on `main` (from reading the source at a4576f97d, 2026-11-30; not run).
 
 A plain `throw new Error()` in a component does not stop the server, and a production build logs the Qwik error and keeps running.
 
