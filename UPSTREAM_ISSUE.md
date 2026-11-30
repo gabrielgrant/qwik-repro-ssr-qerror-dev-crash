@@ -8,7 +8,7 @@ Qwik Runtime
 
 In dev mode (`vite --mode ssr`), when a component hits a Qwik error during SSR, the dev server sends the error page and then the whole Vite process exits. Every later request gets "connection refused" until the server is restarted. A `<Catch>` around the component does not help: the fallback starts streaming, then the process exits and the response is cut off, so the browser tab stays blank and keeps loading.
 
-The simplest trigger is `useContext()` with no provider (`Code(Q8)`). #9329 (`Code(Q34)`, a serialization error) has the same cause, see below.
+The simplest trigger is `useContext()` with no provider (`Code(Q8)`). #9329 (`Code(Q34)`, a serialization error) had the same cause; it was closed by 062ca130c, which only changes the serializer's path, so `Code(Q8)` and other `qError()` calls still stop the dev server on `main` (checked at a4576f97d, 2026-11-30).
 
 A plain `throw new Error()` in a component does not stop the server, and a production build logs the Qwik error and keeps running.
 
@@ -123,7 +123,7 @@ This used to be masked by `qTest`. The Vite plugin sets `(globalThis as any).qTe
 
 `@qwik.dev/core/dist/serializer.mjs` (a separate subpath since rc.5) has its own copy of `createAndLogError`, which is where #9329's `Code(Q34)` re-throw comes from.
 
-Checked by patching `node_modules` in the rc.5 dev server: adding `typeof window !== 'undefined' &&` before the `setTimeout` in both `core.mjs` and `serializer.mjs` keeps the server running for `Code(Q8)` (with and without `<Catch>`) and for the `Code(Q34)` case from #9329, and the error is still logged and shown. A fix probably belongs in `createAndLogError` (never re-throw on the server, or only in the browser) rather than in `qTest`.
+Checked by patching `node_modules` in the rc.5 dev server: adding `typeof window !== 'undefined' &&` before the `setTimeout` in both `core.mjs` and `serializer.mjs` keeps the server running for `Code(Q8)` (with and without `<Catch>`) and for the `Code(Q34)` case from #9329, and the error is still logged and shown. A fix probably belongs in `createAndLogError` (never re-throw on the server, or only in the browser) rather than in `qTest`. 05702ff6a did exactly that in `logErrorAndStop` ("Fixes #9329"), but 062ca130c reverted it two days later in favour of a serializer-only `qError` variant. That leaves every other `qError()` on the server, including `Code(Q8)` here, re-throwing on a timer.
 
 **Workaround:** keep the dev server alive by handling the stray exception in `vite.config.ts`:
 
@@ -133,4 +133,4 @@ if (process.env.NODE_ENV !== "production") {
 }
 ```
 
-**Related:** #9329 (same cause, `Code(Q34)` from the serializer, open, no cause identified). #9191, fixed by #9341: the router check order that made any SSR throw hang the dev server from router beta.34 to rc.4.
+**Related:** #9329 (same cause, `Code(Q34)` from the serializer), closed on `main` by 05702ff6a + 062ca130c with a fix scoped to the serializer, not yet released (npm `latest` is still rc.5). #9191, fixed by #9341: the router check order that made any SSR throw hang the dev server from router beta.34 to rc.4.
